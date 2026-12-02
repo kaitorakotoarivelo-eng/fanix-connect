@@ -203,17 +203,21 @@ private fun DevicesScreen(devices: List<Device>, onConnect: (String) -> Unit, on
     val fx = LocalFx.current
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Spacer(Modifier.height(16.dp))
-        ScreenTitle("Appareils", if (devices.isEmpty()) "Aucun téléphone pour l'instant" else "${devices.size} téléphone(s) connu(s)")
+        ScreenTitle("Appareils", "${devices.size.coerceAtMost(7)} / 7 téléphones distants · 8 au total maximum")
         if (devices.isEmpty()) {
             FxCard {
-                Text("Aucun téléphone détecté", color = fx.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("En attente des téléphones de la famille", color = fx.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Vérifiez que l'autre téléphone est sur le même Wi-Fi, que FANIX CONNECT est ouvert et que le code famille est identique.",
+                    "Installez FANIX CONNECT sur chaque téléphone, reliez-les au même Wi-Fi et saisissez le même PIN familial. La connexion se fera automatiquement. Maximum : 8 téléphones en comptant celui-ci.",
                     color = fx.sub, fontSize = 13.sp
                 )
             }
         } else {
+            FxCard(Modifier.padding(bottom = 12.dp)) {
+                Text("Réseau familial sécurisé", color = fx.text, fontWeight = FontWeight.SemiBold)
+                Text("Même Wi-Fi + même PIN = découverte et connexion automatiques.", color = fx.sub, fontSize = 13.sp)
+            }
             LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
                 items(devices, key = { it.id }) { d ->
                     DeviceCard(d, { onConnect(d.id) }, { onReconnect(d.id) })
@@ -471,7 +475,7 @@ fun PinSetup(onDone: (String) -> Unit) {
             Text("FANIX CONNECT", color = fx.text, fontSize = 28.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Choisissez un code famille de 4 à 8 chiffres.\nTous vos téléphones doivent utiliser exactement le même code : il protège et chiffre leurs échanges.",
+                "Choisissez un PIN familial de 4 à 8 chiffres.\nSaisissez exactement le même PIN sur chacun de vos téléphones. Connectés au même Wi-Fi, ils se détecteront et se connecteront automatiquement. Maximum : 8 téléphones au total.",
                 color = fx.sub, fontSize = 14.sp, textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(24.dp))
