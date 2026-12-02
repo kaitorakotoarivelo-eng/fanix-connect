@@ -64,6 +64,8 @@ class ConnectionManager(context: Context, private val prefs: Prefs) {
     private companion object {
         const val SERVICE_TYPE = "_fanixconnect._tcp."
         const val PREFIX = "FC-"
+        // 8 téléphones au total : ce téléphone + 7 appareils distants.
+        const val MAX_REMOTE_DEVICES = 7
     }
 
     private class Session(
@@ -386,7 +388,16 @@ class ConnectionManager(context: Context, private val prefs: Prefs) {
         var toClose: Session? = null
         var accepted = true
         synchronized(lock) {
-            val p = peers.getOrPut(s.peerId) { Peer(s.peerId) }
+            // Refuse un nouvel appareil lorsque les 8 places (ce téléphone inclus) sont occupées.
+            val existing = peers[s.peerId]
+            val occupied = peers.values.count { it.session != null || it.visible }
+            if (existing == null && occupied >= MAX_REMOTE_DEVICES) {
+                accepted = false
+                toClose = s
+                _rejected.update { it + 1 }
+                return@synchronized
+            }
+            val p = existing ?: Peer(s.peerId).also { peers[s.peerId] = it }
             val old = p.session
             if (old != null && !old.closed) {
                 val me = prefs.deviceId
@@ -621,7 +632,10 @@ class ConnectionManager(context: Context, private val prefs: Prefs) {
         if (host.contains(":")) return // on n'utilise que l'IPv4 du réseau local
         val nm = si.attributes["n"]?.let { String(it, Charsets.UTF_8) }
         synchronized(lock) {
-            val p = peers.getOrPut(id) { Peer(id) }
+            val existing = peers[id]
+            val occupied = peers.values.count { it.session != null || it.visible }
+            if (existing == null && occupied >= MAX_REMOTE_DEVICES) return
+            val p = existing ?: Peer(id).also { peers[id] = it }
             p.host = host
             p.port = si.port
             if (!nm.isNullOrBlank() && p.state != LinkState.CONNECTED) p.name = nm.take(32)
